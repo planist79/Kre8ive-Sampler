@@ -699,15 +699,12 @@ function drawWaveform() {
   wctx.fillRect(0, 0, startN * W, H);
   wctx.fillRect(endN * W, 0, (1 - endN) * W, H);
 
-  // Loop or Granular area highlight
-  if (mode === 3 || eng === 1) {
-    const grainN = Math.min(endN - startN, Math.max(0.02, grainMs / Math.max(100, durMs)));
+  // Loop or Granular area highlight + Freeze/Grain right-edge handle
+  const isGranular = (mode === 3 || eng === 1);
+  const grainN = isGranular ? Math.min(endN - startN, Math.max(0.02, grainMs / Math.max(100, durMs))) : 0;
+  if (isGranular) {
     wctx.fillStyle = viewLayer === "A" ? "rgba(0, 212, 255, 0.16)" : "rgba(255, 176, 32, 0.16)";
     wctx.fillRect(startN * W, 0, grainN * W, H);
-    wctx.strokeStyle = "rgba(255,255,255,0.28)";
-    wctx.setLineDash([4, 3]);
-    wctx.strokeRect(startN * W, 1, grainN * W, H - 2);
-    wctx.setLineDash([]);
   } else if (mode === 2) {
     wctx.fillStyle = viewLayer === "A" ? "rgba(0, 212, 255, 0.10)" : "rgba(255, 176, 32, 0.10)";
     wctx.fillRect(startN * W, 0, (endN - startN) * W, H);
@@ -753,6 +750,19 @@ function drawWaveform() {
   wctx.beginPath(); wctx.moveTo(ex, 0); wctx.lineTo(ex, H); wctx.stroke();
   wctx.fillStyle = "#ff5577";
   wctx.fillText("END", Math.max(4, ex - 28), 14);
+
+  // Freeze / Grain Size Handle Line
+  if (isGranular) {
+    const gx = (startN + grainN) * W;
+    wctx.strokeStyle = "#ffd166";
+    wctx.lineWidth = 2;
+    wctx.setLineDash([5, 3]);
+    wctx.beginPath(); wctx.moveTo(gx, 0); wctx.lineTo(gx, H); wctx.stroke();
+    wctx.setLineDash([]);
+    wctx.fillStyle = "#ffd166";
+    wctx.font = "bold 11px sans-serif";
+    wctx.fillText(mode === 3 ? "FREEZE" : "GRAIN", Math.min(W - 48, gx + 4), H - 8);
+  }
 
   // Animated Playhead Line (with glow + top triangle marker)
   const ph = playhead[viewLayer];
@@ -805,14 +815,31 @@ function drawWaveform() {
 waveCanvas.onmousedown = (e) => {
   const rect = waveCanvas.getBoundingClientRect();
   const xNorm = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  const sKey = viewLayer + " Start", eKey = viewLayer + " End";
-  const dStart = Math.abs(xNorm - state[sKey] / 100);
-  const dEnd = Math.abs(xNorm - state[eKey] / 100);
-  const target = dStart <= dEnd ? sKey : eKey;
+  const sKey = viewLayer + " Start", eKey = viewLayer + " End", gKey = viewLayer + " Grain Sz";
+  const smp = getLayerSample(viewLayer);
+  const durMs = (smp.data.length / smp.sampleRate) * 1000;
+  const startN = state[sKey] / 100, endN = state[eKey] / 100;
+  const isGranular = (state[viewLayer + " Mode"] === 3 || state[viewLayer + " Engine"] === 1);
+  const grainN = isGranular ? Math.min(endN - startN, Math.max(0.02, state[gKey] / Math.max(100, durMs))) : 0;
+
+  const dStart = Math.abs(xNorm - startN);
+  const dEnd = Math.abs(xNorm - endN);
+  const dFreeze = isGranular ? Math.abs(xNorm - (startN + grainN)) : Infinity;
+
+  let target = sKey;
+  if (dFreeze <= dStart && dFreeze <= dEnd) target = gKey;
+  else if (dEnd < dStart) target = eKey;
+
   const update = (cx) => {
     const r = waveCanvas.getBoundingClientRect();
     let n = Math.max(0, Math.min(1, (cx - r.left) / r.width));
-    if (state["Zero Snap"] === 1) n = snapZeroCrossing(getLayerSample(viewLayer).data, n);
+    if (target === gKey) {
+      const spanN = Math.max(0.01, Math.min(state[eKey] / 100 - state[sKey] / 100, n - state[sKey] / 100));
+      state[gKey] = Math.max(15, Math.min(250, spanN * Math.max(100, durMs)));
+      render();
+      return;
+    }
+    if (state["Zero Snap"] === 1) n = snapZeroCrossing(smp.data, n);
     n *= 100;
     if (target === sKey) state[sKey] = Math.min(95, Math.min(state[eKey] - 2, n));
     else state[eKey] = Math.max(5, Math.max(state[sKey] + 2, n));
