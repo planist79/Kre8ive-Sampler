@@ -413,6 +413,7 @@
         <button id="viewBBtn" class="layer-tab">View Layer B</button>
         <button id="loadABtn" class="load-btn">Load Sample A…</button>
         <button id="loadBBtn" class="load-btn b">Load Sample B…</button>
+        <button id="auditionBtn" class="load-btn" style="border-color:#2ee68a;color:#2ee68a;">▶ Audition</button>
         <input type="file" id="fileA" accept="audio/*,.wav,.mp3,.ogg,.flac,.aiff" hidden />
         <input type="file" id="fileB" accept="audio/*,.wav,.mp3,.ogg,.flac,.aiff" hidden />
       </div>
@@ -753,14 +754,16 @@ function drawWaveform() {
   wctx.fillStyle = "#ff5577";
   wctx.fillText("END", Math.max(4, ex - 28), 14);
 
-  // Animated Playhead Line
+  // Animated Playhead Line (with glow + top triangle marker)
   const ph = playhead[viewLayer];
   if (ph && audioCtx) {
     const elapsed = audioCtx.currentTime - ph.startTime;
-    if (elapsed >= 0 && elapsed < ph.totalDur) {
+    if (elapsed >= 0 && (ph.infinite || elapsed < ph.totalDur)) {
       let frac = 0;
       if (ph.freeze) {
-        frac = ph.startNorm;
+        const grainSpan = Math.min(ph.endNorm - ph.startNorm, Math.max(0.02, ph.grainNorm || 0.05));
+        const gp = (elapsed / Math.max(0.04, ph.grainDur || 0.08)) % 1;
+        frac = ph.startNorm + gp * grainSpan;
       } else {
         const span = Math.max(0.01, ph.endNorm - ph.startNorm);
         let p = (elapsed / ph.segDur);
@@ -774,10 +777,20 @@ function drawWaveform() {
         }
         frac = ph.reverse ? (ph.endNorm - p * span) : (ph.startNorm + p * span);
       }
-      const px = frac * W;
+      const px = Math.max(1, Math.min(W - 1, frac * W));
+      wctx.save();
+      wctx.shadowColor = "#00d4ff";
+      wctx.shadowBlur = 10;
       wctx.strokeStyle = "#ffffff";
-      wctx.lineWidth = 2;
+      wctx.lineWidth = 2.5;
       wctx.beginPath(); wctx.moveTo(px, 0); wctx.lineTo(px, H); wctx.stroke();
+      wctx.fillStyle = "#ffffff";
+      wctx.beginPath();
+      wctx.moveTo(px - 6, 0); wctx.lineTo(px + 6, 0); wctx.lineTo(px, 8);
+      wctx.closePath(); wctx.fill();
+      wctx.restore();
+    } else if (!ph.infinite && elapsed >= ph.totalDur) {
+      playhead[viewLayer] = null;
     }
   }
 
@@ -1025,9 +1038,32 @@ presetSel.onchange = () => {
 };
 document.getElementById("mpeBtn").onclick = () => { activePage = activePage === 5 ? 0 : 5; render(); };
 
-// Web Audio API Real Sample Playback
+// Web Audio API Real Sample Playback + Audition Toggle
 let audioCtx = null;
-function playNote(midiNote) {
+let auditionActive = null; // { stop: () => void }
+
+function stopAudition() {
+  if (auditionActive) {
+    auditionActive.stop();
+    auditionActive = null;
+  }
+  playhead.A = null;
+  playhead.B = null;
+  const btn = document.getElementById("auditionBtn");
+  if (btn) { btn.textContent = "▶ Audition"; btn.style.borderColor = "#2ee68a"; btn.style.color = "#2ee68a"; }
+  drawWaveform();
+}
+
+document.getElementById("auditionBtn").onclick = () => {
+  if (auditionActive) { stopAudition(); return; }
+  auditionActive = playNote(60, true);
+  const btn = document.getElementById("auditionBtn");
+  btn.textContent = "■ Stop";
+  btn.style.borderColor = "#ff5577";
+  btn.style.color = "#ff5577";
+};
+
+function playNote(midiNote, infiniteHold = false) {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === "suspended") audioCtx.resume();
   const now = audioCtx.currentTime;
@@ -1038,12 +1074,12 @@ function playNote(midiNote) {
   const dec = Math.max(0.02, state["Amp Decay"] / 1000);
   const sus = Math.max(0.001, state["Amp Sustain"] / 100);
   const rel = Math.max(0.03, state["Amp Release"] / 1000);
-  const totalDur = atk + dec + rel;
+  const totalDur = infiniteHold ? 3600 : (atk + dec + rel);
 
   master.gain.setValueAtTime(0.0001, now);
   master.gain.linearRampToValueAtTime(volGain, now + atk);
   master.gain.exponentialRampToValueAtTime(Math.max(0.0001, volGain * sus), now + atk + dec);
-  master.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
+  if (!infiniteHold) master.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
 
   const filt = audioCtx.createBiquadFilter();
   const modes = ["lowpass", "bandpass", "highpass", "notch"];
@@ -1053,9 +1089,10 @@ function playNote(midiNote) {
   filt.connect(master);
   master.connect(audioCtx.destination);
 
+  const sources = [];
   const playLayer = (layer) => {
     const lvl = state[layer + " Level"];
-    if (lvl <= 1) return;
+    if (lvl <= 1 && !infiniteHold) return;
     const smp = getLayerSample(layer);
     const rev = state[layer + " Reverse"] === 1;
     let startN = state[layer + " Start"] / 100;
@@ -1065,7 +1102,8 @@ function playNote(midiNote) {
       endN = Math.max(startN + 0.01, snapZeroCrossing(smp.data, endN));
     }
     const mode = state[layer + " Mode"]; // 0=Play, 1=Launch, 2=Loop, 3=Freeze
-    const pingPong = mode === 2 && state[layer + " Loop Type"] === 1;
+    const loopMode = infiniteHold ? true : (mode === 2 || mode === 3);
+    const pingPong = (mode === 2 || infiniteHold) && state[layer + " Loop Type"] === 1;
 
     const i0 = Math.floor(startN * (smp.data.length - 1));
     const i1 = Math.max(i0 + 4, Math.floor(endN * (smp.data.length - 1)));
@@ -1092,28 +1130,34 @@ function playNote(midiNote) {
     const durSec = buf.duration;
     const offset = pingPong ? 0 : (rev ? (1 - endN) * durSec : startN * durSec);
     const segDur = (endN - startN) * (smp.data.length / smp.sampleRate);
+    const grainSec = state[layer + " Grain Sz"] / 1000;
 
-    if (mode === 2 || mode === 3) {
+    if (loopMode) {
       src.loop = true;
       src.loopStart = offset;
-      src.loopEnd = pingPong ? durSec : (mode === 3 ? Math.min(durSec, offset + state[layer + " Grain Sz"] / 1000) : offset + segDur);
+      src.loopEnd = pingPong ? durSec : (mode === 3 ? Math.min(durSec, offset + grainSec) : offset + segDur);
     }
 
     const g = audioCtx.createGain();
-    g.gain.value = (lvl / 100) * 0.7;
+    g.gain.value = (Math.max(lvl, infiniteHold && layer === viewLayer ? 75 : 0) / 100) * 0.7;
     src.connect(g);
     g.connect(filt);
-    src.start(now, offset, (mode === 2 || mode === 3) ? totalDur + 0.05 : segDur / rate);
-    src.stop(now + totalDur + 0.05);
+    src.start(now, offset);
+    if (!infiniteHold) src.stop(now + totalDur + 0.05);
+    sources.push(src);
 
     playhead[layer] = {
-      startTime: now, totalDur, segDur: segDur / rate,
-      startNorm: startN, endNorm: endN, loop: mode === 2, pingPong, reverse: rev, freeze: mode === 3
+      startTime: now, totalDur, segDur: segDur / rate, infinite: infiniteHold,
+      startNorm: startN, endNorm: endN, loop: loopMode, pingPong, reverse: rev,
+      freeze: mode === 3,
+      grainNorm: grainSec / (smp.data.length / smp.sampleRate),
+      grainDur: grainSec / rate
     };
   };
 
   playLayer("A");
   playLayer("B");
+  return { stop: () => { sources.forEach(s => { try { s.stop(); } catch (_) {} }); } };
 }
 
 function animLoop() {
