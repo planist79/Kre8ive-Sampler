@@ -12,6 +12,7 @@
     --panel: #1a1f29;
     --group-border: #2a3242;
     --accent: #00d4ff;
+    --accent-b: #ffb020;
     --accent-dim: rgba(0, 212, 255, 0.18);
     --text: #eef2f8;
     --muted: #8b95a8;
@@ -20,7 +21,7 @@
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   body {
     margin: 0;
-    padding: 20px;
+    padding: 18px;
     background: radial-gradient(circle at top, #171d29 0%, var(--bg) 70%);
     color: var(--text);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -35,13 +36,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
     gap: 10px;
   }
   header.page-title h1 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     letter-spacing: 0.03em;
   }
@@ -49,8 +50,7 @@
   .repo-links a {
     color: var(--accent);
     text-decoration: none;
-    font-size: 0.88rem;
-    margin-left: 14px;
+    font-size: 0.85rem;
     border: 1px solid rgba(0,212,255,0.35);
     padding: 5px 11px;
     border-radius: 6px;
@@ -98,6 +98,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   .preset-bar label { font-size: 0.8rem; color: var(--muted); }
   .preset-bar select {
@@ -131,13 +132,80 @@
   }
   .mpe-led.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 
+  /* Waveform & Sample Loader Panel */
+  .wave-panel {
+    background: #0d1118;
+    border: 1px solid #252d3c;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .wave-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .layer-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .layer-tab {
+    background: #19202c;
+    border: 1px solid #2d374a;
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .layer-tab.active-a { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.12); }
+  .layer-tab.active-b { border-color: var(--accent-b); color: var(--accent-b); background: rgba(255,176,32,0.12); }
+
+  .load-btn {
+    background: #1b2432;
+    border: 1px solid #35445c;
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .load-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .load-btn.b:hover { border-color: var(--accent-b); color: var(--accent-b); }
+
+  .wave-legend {
+    display: flex;
+    gap: 12px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    align-items: center;
+  }
+  .leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+
+  #waveCanvas {
+    width: 100%;
+    height: 112px;
+    display: block;
+    background: #080b10;
+    border: 1px solid #1e2634;
+    border-radius: 6px;
+    cursor: ew-resize;
+  }
+
   /* 4x4 Q-Link Column Grid */
   .mpc-screen {
     background: var(--screen);
     border: 1px solid #222936;
     border-radius: 8px;
     padding: 12px;
-    min-height: 470px;
+    min-height: 440px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -170,7 +238,7 @@
     font-weight: 700;
   }
   .slot {
-    height: 96px;
+    height: 92px;
     background: #141922;
     border: 1px solid #222a38;
     border-radius: 6px;
@@ -193,33 +261,25 @@
     white-space: nowrap;
   }
   .slot-val {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: var(--text);
     font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  /* Rotary Knob */
-  .knob-wrap {
-    width: 48px;
-    height: 48px;
-    position: relative;
-    cursor: ns-resize;
-  }
-  .knob-svg { width: 48px; height: 48px; display: block; }
+  .knob-wrap { width: 46px; height: 46px; position: relative; cursor: ns-resize; }
+  .knob-svg { width: 46px; height: 46px; display: block; }
 
-  /* Horizontal Fader */
-  .fader-wrap {
-    width: 100%;
-    padding: 6px 4px;
-    cursor: ew-resize;
-  }
+  .fader-wrap { width: 100%; padding: 6px 4px; cursor: ew-resize; }
   .fader-track {
     width: 100%;
     height: 12px;
     background: var(--fader-track);
     border: 1px solid #2a3342;
     border-radius: 6px;
-    position: relative;
     overflow: hidden;
   }
   .fader-fill {
@@ -228,21 +288,15 @@
     border-radius: 5px;
   }
 
-  /* Segmented Switch */
-  .seg-wrap {
-    display: flex;
-    width: 100%;
-    gap: 3px;
-    margin: 4px 0;
-  }
+  .seg-wrap { display: flex; width: 100%; gap: 3px; margin: 4px 0; }
   .seg-btn {
     flex: 1;
     background: #1b2230;
     border: 1px solid #2c3648;
     color: var(--muted);
-    font-size: 0.68rem;
+    font-size: 0.67rem;
     font-weight: 700;
-    padding: 6px 2px;
+    padding: 5px 2px;
     border-radius: 4px;
     cursor: pointer;
     text-align: center;
@@ -250,18 +304,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .seg-btn.on {
-    background: var(--accent);
-    color: #071018;
-    border-color: var(--accent);
-  }
+  .seg-btn.on { background: var(--accent); color: #071018; border-color: var(--accent); }
 
-  /* Bottom Page Tabs */
   .tab-bar {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 10px;
   }
   .tab-btn {
     background: #161b24;
@@ -275,19 +324,9 @@
     cursor: pointer;
     text-align: center;
   }
-  .tab-btn.active {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: var(--text);
-  }
+  .tab-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
 
-  /* MPE Page */
-  .mpe-page {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    padding: 8px;
-  }
+  .mpe-page { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 8px; }
   .mpe-card {
     background: var(--panel);
     border: 1px solid var(--group-border);
@@ -297,34 +336,17 @@
     flex-direction: column;
     gap: 12px;
   }
-  .mpe-card h3 {
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--accent);
-    border-bottom: 1px solid #283040;
-    padding-bottom: 8px;
-  }
-  .mpe-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.84rem;
-  }
+  .mpe-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); border-bottom: 1px solid #283040; padding-bottom: 8px; }
+  .mpe-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.84rem; }
   .mpe-row select, .mpe-row input[type="range"] {
-    background: #121720;
-    color: var(--text);
-    border: 1px solid #2e384a;
-    border-radius: 4px;
-    padding: 4px 8px;
+    background: #121720; color: var(--text); border: 1px solid #2e384a; border-radius: 4px; padding: 4px 8px;
   }
   .dimmed { opacity: 0.42; pointer-events: none; }
 
-  /* Audio Test Bar */
   .test-bar {
     width: 100%;
     max-width: 1120px;
-    margin-top: 14px;
+    margin-top: 12px;
     background: var(--chassis);
     border: 1px solid #2b3240;
     border-radius: 10px;
@@ -335,11 +357,7 @@
     flex-wrap: wrap;
     gap: 12px;
   }
-  .pads {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
+  .pads { display: flex; gap: 6px; flex-wrap: wrap; }
   .pad {
     background: #202734;
     border: 1px solid #343f54;
@@ -352,11 +370,7 @@
     min-width: 46px;
     text-align: center;
   }
-  .pad:active, .pad.playing {
-    background: var(--accent);
-    color: #071018;
-    border-color: var(--accent);
-  }
+  .pad:active, .pad.playing { background: var(--accent); color: #071018; border-color: var(--accent); }
   .test-note { font-size: 0.78rem; color: var(--muted); }
 
   @media (max-width: 820px) {
@@ -369,7 +383,7 @@
 <body>
 
 <header class="page-title">
-  <h1><span>Kre8ive Sampler</span> — Interactive MPC Touch UI Tester</h1>
+  <h1><span>Kre8ive Sampler</span> — Interactive MPC Touch UI &amp; Waveform Tester</h1>
   <div class="repo-links">
     <a href="https://github.com/planist79/Kre8ive-Sampler" target="_blank" rel="noopener">GitHub Repo</a>
   </div>
@@ -391,15 +405,35 @@
     </div>
   </div>
 
-  <div class="mpc-screen" id="mpcScreen"></div>
+  <!-- Waveform & Sample Loader Panel -->
+  <div class="wave-panel">
+    <div class="wave-header">
+      <div class="layer-tabs">
+        <button id="viewABtn" class="layer-tab active-a">View Layer A</button>
+        <button id="viewBBtn" class="layer-tab">View Layer B</button>
+        <button id="loadABtn" class="load-btn">Load Sample A…</button>
+        <button id="loadBBtn" class="load-btn b">Load Sample B…</button>
+        <input type="file" id="fileA" accept="audio/*,.wav,.mp3,.ogg,.flac,.aiff" hidden />
+        <input type="file" id="fileB" accept="audio/*,.wav,.mp3,.ogg,.flac,.aiff" hidden />
+      </div>
+      <div class="wave-legend">
+        <span><i class="leg-dot" style="background:#2ee68a"></i>Start</span>
+        <span><i class="leg-dot" style="background:#ffffff"></i>Playhead</span>
+        <span><i class="leg-dot" style="background:#ff5577"></i>End</span>
+        <span><i class="leg-dot" style="background:rgba(0,212,255,0.45)"></i>Loop / Grain Area</span>
+      </div>
+    </div>
+    <canvas id="waveCanvas" width="1080" height="112" title="Drag Start or End lines directly on the waveform"></canvas>
+  </div>
 
+  <div class="mpc-screen" id="mpcScreen"></div>
   <div class="tab-bar" id="tabBar"></div>
 </div>
 
 <div class="test-bar">
   <div>
-    <strong>Web Audio UI Preview</strong>
-    <div class="test-note">Drag knobs/faders above, then tap pads to audition Filter, Amp ADSR, Layer Mix &amp; LFO</div>
+    <strong>Web Audio Sample Engine Preview</strong>
+    <div class="test-note">Load your own WAV/MP3 or use built-in samples, drag Start/End lines on the waveform, and tap pads</div>
   </div>
   <div class="pads" id="padRow"></div>
 </div>
@@ -489,7 +523,6 @@ const PRESETS = {
   "Bell Pluck":     { "A Sample": 2, "A Level": 80, "A Mode": 1, "B Sample": 3, "B Level": 75, "B Tune": 12, "B Mode": 1, "Cutoff": 8500, "Amp Attack": 2, "Amp Decay": 600, "Amp Sustain": 20, "Amp Release": 450 }
 };
 
-// Columns match ui.json ("qlinkGroups": "columns")
 const PAGES = [
   {
     name: "MAIN",
@@ -542,22 +575,213 @@ const state = {};
 Object.keys(PARAMS).forEach(k => state[k] = PARAMS[k].def);
 
 const mpeState = {
-  on: true,
-  lock: false,
-  zone: "Lower Zone",
-  channels: 15,
-  bendRange: 48,
-  perfLock: false,
-  pressOn: true,
-  pressDest: 1,
-  pressDepth: 60,
-  slideOn: true,
-  slideDest: 3,
-  slideDepth: 50
+  on: true, lock: false, zone: "Lower Zone", channels: 15, bendRange: 48,
+  perfLock: false, pressOn: true, pressDest: 1, pressDepth: 60, slideOn: true, slideDest: 3, slideDepth: 50
 };
 
-let activePage = 0; // 0..4 or 5 for MPE
+let activePage = 0;
 let focusedCol = 0;
+let viewLayer = "A"; // "A" or "B"
+
+// Sample buffers & custom loaded files
+const builtInBuffers = {};
+const customSamples = { A: null, B: null }; // { name, data: Float32Array, sampleRate }
+const playhead = { A: null, B: null }; // { startTime, dur, startNorm, endNorm, loop, reverse, freeze }
+
+function generateBuiltInSample(idx) {
+  const sr = 44100;
+  const dur = idx === 5 ? 1.0 : 1.5;
+  const len = Math.floor(sr * dur);
+  const data = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    let s = 0;
+    if (idx === 0) s = 0.5*Math.sin(2*Math.PI*130.8*t) + 0.3*Math.sin(2*Math.PI*262.4*t) + 0.2*Math.sin(2*Math.PI*260.8*t);
+    else if (idx === 1) s = (0.6*Math.sin(2*Math.PI*65.4*t) + 0.3*Math.sin(2*Math.PI*130.8*t)*Math.exp(-t*2)) * (0.3+0.7*Math.exp(-t*1.8));
+    else if (idx === 2) s = Math.sin(2*Math.PI*261.6*t + 2*Math.exp(-t*6)*Math.sin(2*Math.PI*1831*t)) * Math.exp(-t*1.6);
+    else if (idx === 3) { for (let k=1;k<=8;k++) s += (0.5/k)*Math.sin(2*Math.PI*261.6*k*t)*Math.exp(-t*(1.2+0.6*k)); }
+    else if (idx === 4) s = 0.4*Math.sin(2*Math.PI*130.8*t) + 0.35*Math.sin(2*Math.PI*392.4*t) + 0.2*Math.sin(2*Math.PI*654*t);
+    else if (idx === 5) { const b = (t*4)%1; const e = Math.exp(-b*18); s = Math.sin(2*Math.PI*(180+420*Math.exp(-b*35))*t)*e; }
+    else if (idx === 6) s = 0.4*Math.sin(2*Math.PI*130.8*t) + 0.3*Math.sin(2*Math.PI*261.6*t) + 0.2*Math.sin(2*Math.PI*392.4*t);
+    else s = (Math.random()*2 - 1) * (0.2 + 0.6*(0.5 - 0.5*Math.cos(2*Math.PI*t/dur)));
+    data[i] = Math.max(-1, Math.min(1, s));
+  }
+  return { name: SAMPLES[idx], data, sampleRate: sr };
+}
+for (let i = 0; i < 8; i++) builtInBuffers[i] = generateBuiltInSample(i);
+
+function getLayerSample(layer) {
+  if (customSamples[layer]) return customSamples[layer];
+  const idx = state[layer + " Sample"];
+  return builtInBuffers[idx] || builtInBuffers[0];
+}
+
+// File Loader Buttons
+document.getElementById("viewABtn").onclick = () => { viewLayer = "A"; updateLayerButtons(); drawWaveform(); };
+document.getElementById("viewBBtn").onclick = () => { viewLayer = "B"; updateLayerButtons(); drawWaveform(); };
+document.getElementById("loadABtn").onclick = () => document.getElementById("fileA").click();
+document.getElementById("loadBBtn").onclick = () => document.getElementById("fileB").click();
+
+function handleFileLoad(layer, input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const decoded = await audioCtx.decodeAudioData(ev.target.result);
+      customSamples[layer] = {
+        name: file.name,
+        data: decoded.getChannelData(0),
+        sampleRate: decoded.sampleRate
+      };
+      viewLayer = layer;
+      updateLayerButtons();
+      drawWaveform();
+      render();
+    } catch (err) {
+      alert("Could not decode audio file: " + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  input.value = "";
+}
+document.getElementById("fileA").onchange = (e) => handleFileLoad("A", e.target);
+document.getElementById("fileB").onchange = (e) => handleFileLoad("B", e.target);
+
+function updateLayerButtons() {
+  document.getElementById("viewABtn").className = "layer-tab" + (viewLayer === "A" ? " active-a" : "");
+  document.getElementById("viewBBtn").className = "layer-tab" + (viewLayer === "B" ? " active-b" : "");
+}
+
+// Waveform Canvas + Dragging Start/End
+const waveCanvas = document.getElementById("waveCanvas");
+const wctx = waveCanvas.getContext("2d");
+
+function drawWaveform() {
+  const W = waveCanvas.width, H = waveCanvas.height;
+  wctx.clearRect(0, 0, W, H);
+
+  const smp = getLayerSample(viewLayer);
+  const data = smp.data;
+  const startN = state[viewLayer + " Start"] / 100;
+  const endN = Math.max(startN + 0.02, state[viewLayer + " End"] / 100);
+  const mode = state[viewLayer + " Mode"]; // 0=Play, 1=Launch, 2=Loop, 3=Freeze
+  const eng = state[viewLayer + " Engine"]; // 0=Classic, 1=Grain, 2=LoFi
+  const grainMs = state[viewLayer + " Grain Sz"];
+  const durMs = (data.length / smp.sampleRate) * 1000;
+  const color = viewLayer === "A" ? "#00d4ff" : "#ffb020";
+
+  // Shaded inactive outer regions
+  wctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+  wctx.fillRect(0, 0, startN * W, H);
+  wctx.fillRect(endN * W, 0, (1 - endN) * W, H);
+
+  // Loop or Granular area highlight
+  if (mode === 3 || eng === 1) {
+    const grainN = Math.min(endN - startN, Math.max(0.02, grainMs / Math.max(100, durMs)));
+    wctx.fillStyle = viewLayer === "A" ? "rgba(0, 212, 255, 0.16)" : "rgba(255, 176, 32, 0.16)";
+    wctx.fillRect(startN * W, 0, grainN * W, H);
+    wctx.strokeStyle = "rgba(255,255,255,0.28)";
+    wctx.setLineDash([4, 3]);
+    wctx.strokeRect(startN * W, 1, grainN * W, H - 2);
+    wctx.setLineDash([]);
+  } else if (mode === 2) {
+    wctx.fillStyle = viewLayer === "A" ? "rgba(0, 212, 255, 0.10)" : "rgba(255, 176, 32, 0.10)";
+    wctx.fillRect(startN * W, 0, (endN - startN) * W, H);
+  }
+
+  // Center zero line
+  wctx.strokeStyle = "#1c2432";
+  wctx.beginPath(); wctx.moveTo(0, H/2); wctx.lineTo(W, H/2); wctx.stroke();
+
+  // Waveform peaks
+  wctx.strokeStyle = color;
+  wctx.lineWidth = 1.2;
+  wctx.beginPath();
+  const step = Math.max(1, Math.floor(data.length / W));
+  for (let x = 0; x < W; x++) {
+    const i0 = Math.floor((x / W) * data.length);
+    let min = 1, max = -1;
+    for (let j = 0; j < step && i0 + j < data.length; j++) {
+      const v = data[i0 + j];
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    const y1 = (0.5 - max * 0.44) * H;
+    const y2 = (0.5 - min * 0.44) * H;
+    wctx.moveTo(x, y1);
+    wctx.lineTo(x, y2);
+  }
+  wctx.stroke();
+
+  // Start Line
+  const sx = startN * W;
+  wctx.strokeStyle = "#2ee68a";
+  wctx.lineWidth = 2;
+  wctx.beginPath(); wctx.moveTo(sx, 0); wctx.lineTo(sx, H); wctx.stroke();
+  wctx.fillStyle = "#2ee68a";
+  wctx.font = "bold 11px sans-serif";
+  wctx.fillText("START", Math.min(W - 44, sx + 4), 14);
+
+  // End Line
+  const ex = endN * W;
+  wctx.strokeStyle = "#ff5577";
+  wctx.lineWidth = 2;
+  wctx.beginPath(); wctx.moveTo(ex, 0); wctx.lineTo(ex, H); wctx.stroke();
+  wctx.fillStyle = "#ff5577";
+  wctx.fillText("END", Math.max(4, ex - 28), 14);
+
+  // Animated Playhead Line
+  const ph = playhead[viewLayer];
+  if (ph && audioCtx) {
+    const elapsed = audioCtx.currentTime - ph.startTime;
+    if (elapsed >= 0 && elapsed < ph.totalDur) {
+      let frac = 0;
+      if (ph.freeze) {
+        frac = ph.startNorm;
+      } else {
+        const span = Math.max(0.01, ph.endNorm - ph.startNorm);
+        let p = (elapsed / ph.segDur);
+        if (ph.loop) p = p % 1;
+        else p = Math.min(1, p);
+        frac = ph.reverse ? (ph.endNorm - p * span) : (ph.startNorm + p * span);
+      }
+      const px = frac * W;
+      wctx.strokeStyle = "#ffffff";
+      wctx.lineWidth = 2;
+      wctx.beginPath(); wctx.moveTo(px, 0); wctx.lineTo(px, H); wctx.stroke();
+    }
+  }
+
+  // Sample Name Overlay
+  wctx.fillStyle = "rgba(10, 14, 20, 0.78)";
+  wctx.fillRect(6, H - 22, 260, 18);
+  wctx.fillStyle = "#eef2f8";
+  wctx.font = "600 11px sans-serif";
+  wctx.fillText(`Layer ${viewLayer}: ${smp.name} (${PLAY_MODES[mode]} · ${ENGINES[eng]})`, 12, H - 9);
+}
+
+waveCanvas.onmousedown = (e) => {
+  const rect = waveCanvas.getBoundingClientRect();
+  const xNorm = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const sKey = viewLayer + " Start", eKey = viewLayer + " End";
+  const dStart = Math.abs(xNorm - state[sKey] / 100);
+  const dEnd = Math.abs(xNorm - state[eKey] / 100);
+  const target = dStart <= dEnd ? sKey : eKey;
+  const update = (cx) => {
+    const r = waveCanvas.getBoundingClientRect();
+    const n = Math.max(0, Math.min(1, (cx - r.left) / r.width)) * 100;
+    if (target === sKey) state[sKey] = Math.min(95, Math.min(state[eKey] - 2, n));
+    else state[eKey] = Math.max(5, Math.max(state[sKey] + 2, n));
+    render();
+  };
+  update(e.clientX);
+  const onMove = (ev) => update(ev.clientX);
+  const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+};
 
 function norm(name, val) {
   const p = PARAMS[name];
@@ -573,6 +797,8 @@ function denorm(name, t) {
   return p.min + t * (p.max - p.min);
 }
 function formatVal(name) {
+  if (name === "A Sample" && customSamples.A) return customSamples.A.name;
+  if (name === "B Sample" && customSamples.B) return customSamples.B.name;
   const p = PARAMS[name], v = state[name];
   if (p.choices) return p.choices[v];
   return v.toFixed(p.dec) + (p.unit ? " " + p.unit : "");
@@ -583,20 +809,20 @@ function makeKnobSvg(t, bipolar) {
   const ang = startAngle + t * 270;
   const rad = (a) => (a - 90) * Math.PI / 180;
   const arc = (a1, a2) => {
-    const r = 19, cx = 24, cy = 24;
+    const r = 18, cx = 23, cy = 23;
     const x1 = cx + r * Math.cos(rad(a1)), y1 = cy + r * Math.sin(rad(a1));
     const x2 = cx + r * Math.cos(rad(a2)), y2 = cy + r * Math.sin(rad(a2));
     const large = Math.abs(a2 - a1) > 180 ? 1 : 0;
     const sweep = a2 >= a1 ? 1 : 0;
     return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} ${sweep} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
   };
-  const px = 24 + 13 * Math.cos(rad(ang)), py = 24 + 13 * Math.sin(rad(ang));
+  const px = 23 + 12 * Math.cos(rad(ang)), py = 23 + 12 * Math.sin(rad(ang));
   const activeArc = bipolar ? arc(0, ang) : arc(startAngle, ang);
-  return `<svg class="knob-svg" viewBox="0 0 48 48">
+  return `<svg class="knob-svg" viewBox="0 0 46 46">
     <path d="${arc(startAngle, endAngle)}" fill="none" stroke="#263040" stroke-width="4" stroke-linecap="round"/>
     <path d="${activeArc}" fill="none" stroke="#00d4ff" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="24" cy="24" r="14" fill="#1e2532" stroke="#374357" stroke-width="1.5"/>
-    <line x1="24" y1="24" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#eef2f8" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="23" cy="23" r="13" fill="#1e2532" stroke="#374357" stroke-width="1.5"/>
+    <line x1="23" y1="23" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#eef2f8" stroke-width="2.2" stroke-linecap="round"/>
   </svg>`;
 }
 
@@ -610,7 +836,13 @@ function render() {
     const b = document.createElement("button");
     b.className = "tab-btn" + (activePage === idx ? " active" : "");
     b.textContent = pg.name;
-    b.onclick = () => { activePage = idx; render(); };
+    b.onclick = () => {
+      activePage = idx;
+      if (idx === 1) viewLayer = "A";
+      if (idx === 2) viewLayer = "B";
+      updateLayerButtons();
+      render();
+    };
     tabBar.appendChild(b);
   });
   const mpeTab = document.createElement("button");
@@ -645,6 +877,7 @@ function render() {
           <div class="mpe-row"><span>Slide Depth: ${mpeState.slideDepth}%</span><input type="range" min="-100" max="100" value="${mpeState.slideDepth}" oninput="mpeState.slideDepth=+this.value;render()"></div>
         </div>
       </div>`;
+    drawWaveform();
     return;
   }
 
@@ -722,6 +955,8 @@ function render() {
           const onMove = (ev) => {
             const nt = startT + (startY - ev.clientY) / 140;
             state[item.p] = denorm(item.p, nt);
+            if (item.p === "A Sample") customSamples.A = null;
+            if (item.p === "B Sample") customSamples.B = null;
             render();
           };
           const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
@@ -740,9 +975,9 @@ function render() {
     grid.appendChild(colEl);
   });
   scr.appendChild(grid);
+  drawWaveform();
 }
 
-// Presets
 const presetSel = document.getElementById("presetSelect");
 Object.keys(PRESETS).forEach(name => {
   const opt = document.createElement("option");
@@ -756,7 +991,7 @@ presetSel.onchange = () => {
 };
 document.getElementById("mpeBtn").onclick = () => { activePage = activePage === 5 ? 0 : 5; render(); };
 
-// Web Audio API Preview Synth
+// Web Audio API Real Sample Playback
 let audioCtx = null;
 function playNote(midiNote) {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -764,42 +999,76 @@ function playNote(midiNote) {
   const now = audioCtx.currentTime;
 
   const master = audioCtx.createGain();
-  const volGain = Math.pow(10, state["Volume"] / 20) * 0.35;
+  const volGain = Math.pow(10, state["Volume"] / 20) * 0.55;
   const atk = Math.max(0.003, state["Amp Attack"] / 1000);
   const dec = Math.max(0.02, state["Amp Decay"] / 1000);
   const sus = Math.max(0.001, state["Amp Sustain"] / 100);
   const rel = Math.max(0.03, state["Amp Release"] / 1000);
+  const totalDur = atk + dec + rel;
 
   master.gain.setValueAtTime(0.0001, now);
   master.gain.linearRampToValueAtTime(volGain, now + atk);
   master.gain.exponentialRampToValueAtTime(Math.max(0.0001, volGain * sus), now + atk + dec);
-  master.gain.exponentialRampToValueAtTime(0.0001, now + atk + dec + rel);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
 
   const filt = audioCtx.createBiquadFilter();
   const modes = ["lowpass", "bandpass", "highpass", "notch"];
   filt.type = modes[state["Filt Mode"]] || "lowpass";
   filt.frequency.setValueAtTime(state["Cutoff"], now);
   filt.Q.setValueAtTime(0.5 + (state["Resonance"] / 100) * 14, now);
-
   filt.connect(master);
   master.connect(audioCtx.destination);
 
-  const oscTypes = ["sawtooth", "square", "triangle", "sine", "sawtooth", "square", "triangle", "sine"];
-  const playLayer = (smpIdx, lvl, tune) => {
+  const playLayer = (layer) => {
+    const lvl = state[layer + " Level"];
     if (lvl <= 1) return;
-    const osc = audioCtx.createOscillator();
+    const smp = getLayerSample(layer);
+    const buf = audioCtx.createBuffer(1, smp.data.length, smp.sampleRate);
+    const ch = buf.getChannelData(0);
+    const rev = state[layer + " Reverse"] === 1;
+    for (let i = 0; i < smp.data.length; i++) ch[i] = rev ? smp.data[smp.data.length - 1 - i] : smp.data[i];
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const tune = state[layer + " Tune"] + state[layer + " Fine"] / 100;
+    const rate = Math.pow(2, (midiNote - 60 + tune) / 12);
+    src.playbackRate.value = rate;
+
+    const startN = state[layer + " Start"] / 100;
+    const endN = Math.max(startN + 0.02, state[layer + " End"] / 100);
+    const mode = state[layer + " Mode"]; // 0=Play, 1=Launch, 2=Loop, 3=Freeze
+    const durSec = buf.duration;
+    const offset = rev ? (1 - endN) * durSec : startN * durSec;
+    const segDur = (endN - startN) * durSec;
+
+    if (mode === 2 || mode === 3) {
+      src.loop = true;
+      src.loopStart = offset;
+      src.loopEnd = mode === 3 ? Math.min(durSec, offset + state[layer + " Grain Sz"] / 1000) : offset + segDur;
+    }
+
     const g = audioCtx.createGain();
-    osc.type = oscTypes[smpIdx] || "sawtooth";
-    osc.frequency.setValueAtTime(440 * Math.pow(2, (midiNote + tune - 69) / 12), now);
-    g.gain.value = (lvl / 100) * 0.5;
-    osc.connect(g);
+    g.gain.value = (lvl / 100) * 0.7;
+    src.connect(g);
     g.connect(filt);
-    osc.start(now);
-    osc.stop(now + atk + dec + rel + 0.05);
+    src.start(now, offset, (mode === 2 || mode === 3) ? totalDur + 0.05 : segDur / rate);
+    src.stop(now + totalDur + 0.05);
+
+    playhead[layer] = {
+      startTime: now, totalDur, segDur: segDur / rate,
+      startNorm: startN, endNorm: endN, loop: mode === 2, reverse: rev, freeze: mode === 3
+    };
   };
-  playLayer(state["A Sample"], state["A Level"], state["A Tune"]);
-  playLayer(state["B Sample"], state["B Level"], state["B Tune"]);
+
+  playLayer("A");
+  playLayer("B");
 }
+
+function animLoop() {
+  if (playhead.A || playhead.B) drawWaveform();
+  requestAnimationFrame(animLoop);
+}
+requestAnimationFrame(animLoop);
 
 const NOTES = [
   { name: "C3", midi: 48 }, { name: "D3", midi: 50 }, { name: "E3", midi: 52 }, { name: "G3", midi: 55 },
