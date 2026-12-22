@@ -97,6 +97,10 @@ enum ParamIndex
     kModEnvAmt,      // -100..100 %
     kVelAmp,         // Velocity -> Amp (0..100 %)
 
+    kZeroSnap,       // Automatic zero-crossing snap (Off / On)
+    kALoopType,      // Forward / Fwd-Rev
+    kBLoopType,      // Forward / Fwd-Rev
+
     kNumParams
 };
 
@@ -167,18 +171,38 @@ struct SampleBank
 struct LayerReader
 {
     double pos = 0.0;
+    int dir = 1;
     float grainPhase = 0.0f;
     float lofiHold = 0.0f;
     int lofiCounter = 0;
     bool finished = false;
 
-    void reset(double startPos)
+    void reset(double startPos, bool reverse)
     {
         pos = startPos;
+        dir = reverse ? -1 : 1;
         grainPhase = 0.0f;
         lofiHold = 0.0f;
         lofiCounter = 0;
         finished = false;
+    }
+
+    static double snapZeroCrossing(const std::vector<float>& buf, double targetIdx, int radius = 512)
+    {
+        const int n = (int)buf.size();
+        if (n < 4) return mpc::clamp(targetIdx, 0.0, (double)std::max(0, n - 1));
+        int center = mpc::clamp((int)std::llround(targetIdx), 0, n - 2);
+        if (std::fabs(buf[center]) < 1.0e-4f) return (double)center;
+        for (int r = 0; r <= radius; ++r)
+        {
+            int hi = center + r;
+            if (hi + 1 < n && ((buf[hi] <= 0.0f && buf[hi + 1] > 0.0f) || (buf[hi] >= 0.0f && buf[hi + 1] < 0.0f)))
+                return (double)hi;
+            int lo = center - r;
+            if (lo >= 0 && lo + 1 < n && ((buf[lo] <= 0.0f && buf[lo + 1] > 0.0f) || (buf[lo] >= 0.0f && buf[lo + 1] < 0.0f)))
+                return (double)lo;
+        }
+        return (double)center;
     }
 
     static inline float readLinear(const std::vector<float>& buf, double p)
@@ -199,18 +223,25 @@ struct LayerReader
 
     // PlayMode: 0=Play, 1=Launch, 2=Loop, 3=Freeze
     // Engine:   0=Classic, 1=Grain, 2=LoFi
+    // LoopType: 0=Forward, 1=Fwd-Rev (ping-pong)
     float render(const SampleBank::Entry& smp, float hostSr, float pitchSemis,
                  float startNorm, float endNorm, int playMode, bool reverse,
-                 int engine, float grainMs)
+                 int engine, float grainMs, bool zeroSnap, int loopType)
     {
         const int total = (int)smp.data.size();
         if (total < 4 || finished) return 0.0f;
 
         float sN = mpc::clamp(startNorm, 0.0f, 0.95f);
         float eN = mpc::clamp(endNorm, sN + 0.02f, 1.0f);
-        const double winStart = (double)sN * (double)(total - 1);
-        const double winEnd   = (double)eN * (double)(total - 1);
-        const double winLen   = winEnd - winStart;
+        double winStart = (double)sN * (double)(total - 1);
+        double winEnd   = (double)eN * (double)(total - 1);
+        if (zeroSnap)
+        {
+            winStart = snapZeroCrossing(smp.data, winStart);
+            winEnd   = snapZeroCrossing(smp.data, winEnd);
+            if (winEnd <= winStart + 4.0) winEnd = std::min((double)(total - 1), winStart + 4.0);
+        }
+        const double winLen = winEnd - winStart;
         if (winLen < 4.0) return 0.0f;
 
         const double rateRatio = (smp.sampleRate / (double)hostSr) * (double)mpc::dsp::semitonesToRatio(pitchSemis);
@@ -262,16 +293,24 @@ struct LayerReader
                 out = lofiHold;
             }
 
-            const double step = rateRatio * (reverse ? -1.0 : 1.0);
+            const double step = rateRatio * (double)(playMode == 2 && loopType == 1 ? dir : (reverse ? -1 : 1));
             pos += step;
-            if (!reverse && pos >= winEnd)
+            if (pos >= winEnd)
             {
-                if (playMode == 2) pos = winStart + std::fmod(pos - winStart, winLen);
+                if (playMode == 2)
+                {
+                    if (loopType == 1) { pos = winEnd - std::fmod(pos - winEnd, winLen); dir = -1; }
+                    else               { pos = winStart + std::fmod(pos - winStart, winLen); }
+                }
                 else { pos = winEnd; finished = true; }
             }
-            else if (reverse && pos < winStart)
+            else if (pos < winStart)
             {
-                if (playMode == 2) pos = winEnd - 1.0 - std::fmod(winStart - pos, winLen);
+                if (playMode == 2)
+                {
+                    if (loopType == 1) { pos = winStart + std::fmod(winStart - pos, winLen); dir = 1; }
+                    else               { pos = winEnd - 1.0 - std::fmod(winStart - pos, winLen); }
+                }
                 else { pos = winStart; finished = true; }
             }
         }
@@ -397,6 +436,10 @@ public:
         addParam(mpc::floatParam ("mod_amt",    "ModEnv Amt",  -100.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam ("vel_amp",    "Vel>Amp",     0.0f, 100.0f, 75.0f, "%", 0));
 
+        addParam(mpc::boolParam  ("zero_snap",  "Zero Snap",   true));
+        addParam(mpc::choiceParam("a_loop_type","A Loop Type", {"Forward", "Fwd-Rev"}, 0));
+        addParam(mpc::choiceParam("b_loop_type","B Loop Type", {"Forward", "Fwd-Rev"}, 0));
+
         // Load bundled WAV bank in constructor (never in process)
         bank_.loadAll();
 
@@ -408,7 +451,7 @@ public:
             0, 4200, 20, 15, 30, 40, 25,
             350, 900, 85, 800, 400, 1200, 50, 900,
             0, 0, 0.4f, mpc::dsp::kDivisionQuarter, 0, 18,
-            1, 3.5f, 1, 6, 0, 0, 65
+            1, 3.5f, 1, 6, 0, 0, 65, 1, 0, 0
         });
         addProgram("Freeze Cloud", {
             -6, 150, 0, 30,
@@ -417,7 +460,7 @@ public:
             0, 6500, 25, 10, 20, 30, 20,
             250, 800, 90, 1200, 300, 900, 60, 1000,
             1, 0, 0.25f, mpc::dsp::kDivisionHalf, 2, 35,
-            0, 0.8f, 3, 40, 0, 15, 50
+            0, 0.8f, 3, 40, 0, 15, 50, 1, 1, 1
         });
         addProgram("Split KeysBass", {
             -5, 100, 1, 0,
@@ -426,7 +469,7 @@ public:
             0, 9000, 18, 22, 35, 35, 40,
             3, 350, 75, 180, 5, 280, 25, 200,
             0, 0, 2.0f, mpc::dsp::kDivisionEighth, 0, 0,
-            0, 4.5f, 1, 5, 0, 10, 85
+            0, 4.5f, 1, 5, 0, 10, 85, 1, 0, 0
         });
         addProgram("Glitch Loop", {
             -6, 130, 0, 0,
@@ -435,7 +478,7 @@ public:
             0, 5200, 40, 35, 45, 20, 50,
             2, 220, 80, 120, 5, 180, 20, 150,
             3, 1, 2.0f, mpc::dsp::kDivisionSixteenth, 0, 45,
-            4, 6.0f, 3, 50, 1, 0, 70
+            4, 6.0f, 3, 50, 1, 0, 70, 1, 1, 1
         });
         addProgram("Tape Organ", {
             -6, 110, 0, 15,
@@ -444,7 +487,7 @@ public:
             0, 3600, 15, 40, 15, 25, 20,
             12, 400, 90, 280, 20, 500, 40, 300,
             0, 0, 5.2f, mpc::dsp::kDivisionEighth, 1, 10,
-            1, 0.7f, 0, 12, 0, 0, 55
+            1, 0.7f, 0, 12, 0, 0, 55, 1, 0, 0
         });
         addProgram("Bell Pluck", {
             -6, 125, 0, 0,
@@ -453,7 +496,7 @@ public:
             0, 8500, 22, 12, 50, 45, 45,
             2, 600, 20, 450, 2, 350, 10, 350,
             0, 0, 1.8f, mpc::dsp::kDivisionEighth, 3, 25,
-            0, 3.0f, 1, 4, 0, 20, 85
+            0, 3.0f, 1, 4, 0, 20, 85, 1, 0, 0
         });
 
         // MPE: appended LAST so parameter indices remain permanent
@@ -520,8 +563,16 @@ public:
 
             const double lenA = (double)bank_.entries[aSample].data.size();
             const double lenB = (double)bank_.entries[bSample].data.size();
-            v.readerA.reset((aRev ? aEnd : aStart) * (lenA - 1.0));
-            v.readerB.reset((bRev ? bEnd : bStart) * (lenB - 1.0));
+            const bool zSnap = getBool(kZeroSnap);
+            double sPosA = (aRev ? aEnd : aStart) * (lenA - 1.0);
+            double sPosB = (bRev ? bEnd : bStart) * (lenB - 1.0);
+            if (zSnap)
+            {
+                sPosA = LayerReader::snapZeroCrossing(bank_.entries[aSample].data, sPosA);
+                sPosB = LayerReader::snapZeroCrossing(bank_.entries[bSample].data, sPosB);
+            }
+            v.readerA.reset(sPosA, aRev);
+            v.readerB.reset(sPosB, bRev);
 
             v.pressSmooth.snap(mpeIn_.pressure(ch));
             v.slideSmooth.snap(mpeIn_.slide(ch));
@@ -699,12 +750,15 @@ public:
                 if (mpePerf.pressOn) applyMpeDest(mpePerf.pressDest, press * mpePerf.pressDepth);
                 if (mpePerf.slideOn) applyMpeDest(mpePerf.slideDest, slide * mpePerf.slideDepth);
 
+                const bool zeroSnap = getBool(kZeroSnap);
+                const int aLoopType = getInt(kALoopType);
+                const int bLoopType = getInt(kBLoopType);
                 float vL = 0.0f, vR = 0.0f;
                 if (v.playA && aLvl > 0.001f)
                 {
                     float sA = v.readerA.render(bank_.entries[aSample], sampleRate_,
                         (v.currentNote - bank_.entries[aSample].rootNote) + aTune + modPitch,
-                        aStart + modStart, aEnd, aMode, aRev, aEng, aGrain);
+                        aStart + modStart, aEnd, aMode, aRev, aEng, aGrain, zeroSnap, aLoopType);
                     float pA = mpc::clamp(aPan + modPan, -1.0f, 1.0f);
                     float gL = 0.707f * (1.0f - pA), gR = 0.707f * (1.0f + pA);
                     vL += sA * aLvl * gL;
@@ -714,7 +768,7 @@ public:
                 {
                     float sB = v.readerB.render(bank_.entries[bSample], sampleRate_,
                         (v.currentNote - bank_.entries[bSample].rootNote) + bTune + modPitch,
-                        bStart + modStart, bEnd, bMode, bRev, bEng, bGrain);
+                        bStart + modStart, bEnd, bMode, bRev, bEng, bGrain, zeroSnap, bLoopType);
                     float pB = mpc::clamp(bPan + modPan, -1.0f, 1.0f);
                     float gL = 0.707f * (1.0f - pB), gR = 0.707f * (1.0f + pB);
                     vL += sB * bLvl * gL;

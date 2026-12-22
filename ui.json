@@ -46,7 +46,7 @@
 
         { "param": "A Engine",   "widget": "switch" },
         { "param": "A Reverse",  "widget": "switch" },
-        { "widget": "empty" },
+        { "param": "A Loop Type","widget": "switch" },
         { "param": "Amp Release","widget": "fader" }
       ]
     },
@@ -70,7 +70,7 @@
 
         { "param": "B Engine",   "widget": "switch" },
         { "param": "B Reverse",  "widget": "switch" },
-        { "widget": "empty" },
+        { "param": "B Loop Type","widget": "switch" },
         { "param": "Mod Release","widget": "fader" }
       ]
     },
@@ -119,7 +119,7 @@
         { "param": "LFO1 Amt",   "widget": "knob", "polarity": "bipolar" },
         { "widget": "empty" },
         { "param": "LFO2 Amt",   "widget": "knob", "polarity": "bipolar" },
-        { "widget": "empty" }
+        { "param": "Zero Snap",  "widget": "switch" }
       ]
     }
   ]

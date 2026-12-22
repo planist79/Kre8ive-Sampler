@@ -445,6 +445,7 @@ const ENGINES = ["Classic", "Grain", "LoFi"];
 const FILT_MODES = ["LP", "BP", "HP", "Notch"];
 const LAYER_MODES = ["Stack", "Split C3", "Split C4", "Vel Split"];
 const LFO_SHAPES = ["Sine", "Triangle", "Saw", "Square", "S&H"];
+const LOOP_TYPES = ["Forward", "Fwd-Rev"];
 const DIVS = ["1/64","1/32T","1/32","1/16T","1/16","1/8T","1/16D","1/8","1/4T","1/8D","1/4","1/2T","1/4D","1/2","1/2D","1/1","2/1"];
 const DESTS = ["Cutoff", "Pitch", "Start", "Pan", "Level"];
 const MPE_DESTS = ["Pitch", "Cutoff", "Reso", "Start", "Amp", "Pan"];
@@ -511,7 +512,11 @@ const PARAMS = {
 
   "ModEnv Dest": { choices: DESTS, def: 0 },
   "ModEnv Amt":  { min: -100, max: 100, def: 0, unit: "%", dec: 0, bipolar: true },
-  "Vel>Amp":     { min: 0, max: 100, def: 65, unit: "%", dec: 0 }
+  "Vel>Amp":     { min: 0, max: 100, def: 65, unit: "%", dec: 0 },
+
+  "Zero Snap":   { choices: ["Off", "On"], def: 1 },
+  "A Loop Type": { choices: LOOP_TYPES, def: 0 },
+  "B Loop Type": { choices: LOOP_TYPES, def: 0 }
 };
 
 const PRESETS = {
@@ -538,7 +543,7 @@ const PAGES = [
     cols: [
       [{ p: "A Sample", w: "knob" }, { p: "A Level", w: "fader" }, { p: "A Pan", w: "knob" }, { p: "A Engine", w: "switch" }],
       [{ p: "A Tune", w: "knob" }, { p: "A Fine", w: "knob" }, { p: "A Mode", w: "switch" }, { p: "A Reverse", w: "switch" }],
-      [{ p: "A Start", w: "knob" }, { p: "A End", w: "knob" }, { p: "A Grain Sz", w: "knob" }, null],
+      [{ p: "A Start", w: "knob" }, { p: "A End", w: "knob" }, { p: "A Grain Sz", w: "knob" }, { p: "A Loop Type", w: "switch" }],
       [{ p: "Amp Attack", w: "fader" }, { p: "Amp Decay", w: "fader" }, { p: "Amp Sustain", w: "fader" }, { p: "Amp Release", w: "fader" }]
     ]
   },
@@ -547,7 +552,7 @@ const PAGES = [
     cols: [
       [{ p: "B Sample", w: "knob" }, { p: "B Level", w: "fader" }, { p: "B Pan", w: "knob" }, { p: "B Engine", w: "switch" }],
       [{ p: "B Tune", w: "knob" }, { p: "B Fine", w: "knob" }, { p: "B Mode", w: "switch" }, { p: "B Reverse", w: "switch" }],
-      [{ p: "B Start", w: "knob" }, { p: "B End", w: "knob" }, { p: "B Grain Sz", w: "knob" }, null],
+      [{ p: "B Start", w: "knob" }, { p: "B End", w: "knob" }, { p: "B Grain Sz", w: "knob" }, { p: "B Loop Type", w: "switch" }],
       [{ p: "Mod Attack", w: "fader" }, { p: "Mod Decay", w: "fader" }, { p: "Mod Sustain", w: "fader" }, { p: "Mod Release", w: "fader" }]
     ]
   },
@@ -566,7 +571,7 @@ const PAGES = [
       [{ p: "LFO1 Shape", w: "knob" }, { p: "LFO1 Sync", w: "switch" }, { p: "LFO1 Dest", w: "knob" }, { p: "LFO1 Amt", w: "knob" }],
       [{ p: "LFO1 Rate", w: "knob", when: () => state["LFO1 Sync"] === 0 }, { p: "LFO1 Div", w: "knob", when: () => state["LFO1 Sync"] === 1 }, null, null],
       [{ p: "LFO2 Shape", w: "knob" }, { p: "LFO2 Rate", w: "knob" }, { p: "LFO2 Dest", w: "knob" }, { p: "LFO2 Amt", w: "knob" }],
-      [{ p: "ModEnv Dest", w: "knob" }, { p: "ModEnv Amt", w: "knob" }, { p: "Vel>Amp", w: "knob" }, null]
+      [{ p: "ModEnv Dest", w: "knob" }, { p: "ModEnv Amt", w: "knob" }, { p: "Vel>Amp", w: "knob" }, { p: "Zero Snap", w: "switch" }]
     ]
   }
 ];
@@ -609,6 +614,22 @@ function generateBuiltInSample(idx) {
   return { name: SAMPLES[idx], data, sampleRate: sr };
 }
 for (let i = 0; i < 8; i++) builtInBuffers[i] = generateBuiltInSample(i);
+
+function snapZeroCrossing(data, normPos, radius = 512) {
+  const n = data.length;
+  if (n < 4) return normPos;
+  const center = Math.max(0, Math.min(n - 2, Math.round(normPos * (n - 1))));
+  if (Math.abs(data[center]) < 1e-4) return center / (n - 1);
+  for (let r = 0; r <= radius; r++) {
+    const hi = center + r;
+    if (hi + 1 < n && ((data[hi] <= 0 && data[hi + 1] > 0) || (data[hi] >= 0 && data[hi + 1] < 0)))
+      return hi / (n - 1);
+    const lo = center - r;
+    if (lo >= 0 && lo + 1 < n && ((data[lo] <= 0 && data[lo + 1] > 0) || (data[lo] >= 0 && data[lo + 1] < 0)))
+      return lo / (n - 1);
+  }
+  return normPos;
+}
 
 function getLayerSample(layer) {
   if (customSamples[layer]) return customSamples[layer];
@@ -743,8 +764,14 @@ function drawWaveform() {
       } else {
         const span = Math.max(0.01, ph.endNorm - ph.startNorm);
         let p = (elapsed / ph.segDur);
-        if (ph.loop) p = p % 1;
-        else p = Math.min(1, p);
+        if (ph.loop && ph.pingPong) {
+          const cyc = p % 2;
+          p = cyc <= 1 ? cyc : 2 - cyc;
+        } else if (ph.loop) {
+          p = p % 1;
+        } else {
+          p = Math.min(1, p);
+        }
         frac = ph.reverse ? (ph.endNorm - p * span) : (ph.startNorm + p * span);
       }
       const px = frac * W;
@@ -771,7 +798,9 @@ waveCanvas.onmousedown = (e) => {
   const target = dStart <= dEnd ? sKey : eKey;
   const update = (cx) => {
     const r = waveCanvas.getBoundingClientRect();
-    const n = Math.max(0, Math.min(1, (cx - r.left) / r.width)) * 100;
+    let n = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+    if (state["Zero Snap"] === 1) n = snapZeroCrossing(getLayerSample(viewLayer).data, n);
+    n *= 100;
     if (target === sKey) state[sKey] = Math.min(95, Math.min(state[eKey] - 2, n));
     else state[eKey] = Math.max(5, Math.max(state[sKey] + 2, n));
     render();
@@ -954,7 +983,12 @@ function render() {
           const startY = e.clientY, startT = norm(item.p, state[item.p]);
           const onMove = (ev) => {
             const nt = startT + (startY - ev.clientY) / 140;
-            state[item.p] = denorm(item.p, nt);
+            let val = denorm(item.p, nt);
+            if (state["Zero Snap"] === 1 && (item.p === "A Start" || item.p === "A End" || item.p === "B Start" || item.p === "B End")) {
+              const lyr = item.p[0];
+              val = snapZeroCrossing(getLayerSample(lyr).data, val / 100) * 100;
+            }
+            state[item.p] = val;
             if (item.p === "A Sample") customSamples.A = null;
             if (item.p === "B Sample") customSamples.B = null;
             render();
@@ -1023,10 +1057,31 @@ function playNote(midiNote) {
     const lvl = state[layer + " Level"];
     if (lvl <= 1) return;
     const smp = getLayerSample(layer);
-    const buf = audioCtx.createBuffer(1, smp.data.length, smp.sampleRate);
-    const ch = buf.getChannelData(0);
     const rev = state[layer + " Reverse"] === 1;
-    for (let i = 0; i < smp.data.length; i++) ch[i] = rev ? smp.data[smp.data.length - 1 - i] : smp.data[i];
+    let startN = state[layer + " Start"] / 100;
+    let endN = Math.max(startN + 0.02, state[layer + " End"] / 100);
+    if (state["Zero Snap"] === 1) {
+      startN = snapZeroCrossing(smp.data, startN);
+      endN = Math.max(startN + 0.01, snapZeroCrossing(smp.data, endN));
+    }
+    const mode = state[layer + " Mode"]; // 0=Play, 1=Launch, 2=Loop, 3=Freeze
+    const pingPong = mode === 2 && state[layer + " Loop Type"] === 1;
+
+    const i0 = Math.floor(startN * (smp.data.length - 1));
+    const i1 = Math.max(i0 + 4, Math.floor(endN * (smp.data.length - 1)));
+    const segLen = i1 - i0;
+    const bufLen = pingPong ? segLen * 2 : smp.data.length;
+    const buf = audioCtx.createBuffer(1, bufLen, smp.sampleRate);
+    const ch = buf.getChannelData(0);
+    if (pingPong) {
+      for (let i = 0; i < segLen; i++) {
+        const s = smp.data[rev ? (i1 - 1 - i) : (i0 + i)];
+        ch[i] = s;
+        ch[segLen * 2 - 1 - i] = s;
+      }
+    } else {
+      for (let i = 0; i < smp.data.length; i++) ch[i] = rev ? smp.data[smp.data.length - 1 - i] : smp.data[i];
+    }
 
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
@@ -1034,17 +1089,14 @@ function playNote(midiNote) {
     const rate = Math.pow(2, (midiNote - 60 + tune) / 12);
     src.playbackRate.value = rate;
 
-    const startN = state[layer + " Start"] / 100;
-    const endN = Math.max(startN + 0.02, state[layer + " End"] / 100);
-    const mode = state[layer + " Mode"]; // 0=Play, 1=Launch, 2=Loop, 3=Freeze
     const durSec = buf.duration;
-    const offset = rev ? (1 - endN) * durSec : startN * durSec;
-    const segDur = (endN - startN) * durSec;
+    const offset = pingPong ? 0 : (rev ? (1 - endN) * durSec : startN * durSec);
+    const segDur = (endN - startN) * (smp.data.length / smp.sampleRate);
 
     if (mode === 2 || mode === 3) {
       src.loop = true;
       src.loopStart = offset;
-      src.loopEnd = mode === 3 ? Math.min(durSec, offset + state[layer + " Grain Sz"] / 1000) : offset + segDur;
+      src.loopEnd = pingPong ? durSec : (mode === 3 ? Math.min(durSec, offset + state[layer + " Grain Sz"] / 1000) : offset + segDur);
     }
 
     const g = audioCtx.createGain();
@@ -1056,7 +1108,7 @@ function playNote(midiNote) {
 
     playhead[layer] = {
       startTime: now, totalDur, segDur: segDur / rate,
-      startNorm: startN, endNorm: endN, loop: mode === 2, reverse: rev, freeze: mode === 3
+      startNorm: startN, endNorm: endN, loop: mode === 2, pingPong, reverse: rev, freeze: mode === 3
     };
   };
 
