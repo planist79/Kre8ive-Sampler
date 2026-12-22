@@ -1,0 +1,126 @@
+{
+  "kit": "cyan",
+  "qlinkGroups": "columns",
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        { "param": "Volume",     "widget": "fader" },
+        { "param": "A Sample",   "widget": "knob", "overlay": "menu" },
+        { "param": "B Sample",   "widget": "knob", "overlay": "menu" },
+        { "param": "Cutoff",     "widget": "knob" },
+
+        { "param": "Width",      "widget": "knob" },
+        { "param": "A Level",    "widget": "fader" },
+        { "param": "B Level",    "widget": "fader" },
+        { "param": "Resonance",  "widget": "knob" },
+
+        { "param": "Layer Mode", "widget": "switch" },
+        { "param": "A Tune",     "widget": "knob", "polarity": "bipolar" },
+        { "param": "B Tune",     "widget": "knob", "polarity": "bipolar" },
+        { "param": "Drive",      "widget": "knob" },
+
+        { "param": "Glide",      "widget": "knob" },
+        { "param": "A Mode",     "widget": "switch" },
+        { "param": "B Mode",     "widget": "switch" },
+        { "param": "Filt Mode",  "widget": "switch" }
+      ]
+    },
+    {
+      "name": "LAYER A",
+      "controls": [
+        { "param": "A Sample",   "widget": "knob", "overlay": "menu" },
+        { "param": "A Tune",     "widget": "knob", "polarity": "bipolar" },
+        { "param": "A Start",    "widget": "knob" },
+        { "param": "Amp Attack", "widget": "fader" },
+
+        { "param": "A Level",    "widget": "fader" },
+        { "param": "A Fine",     "widget": "knob", "polarity": "bipolar" },
+        { "param": "A End",      "widget": "knob" },
+        { "param": "Amp Decay",  "widget": "fader" },
+
+        { "param": "A Pan",      "widget": "knob", "polarity": "bipolar" },
+        { "param": "A Mode",     "widget": "switch" },
+        { "param": "A Grain Sz", "widget": "knob" },
+        { "param": "Amp Sustain","widget": "fader" },
+
+        { "param": "A Engine",   "widget": "switch" },
+        { "param": "A Reverse",  "widget": "switch" },
+        { "widget": "empty" },
+        { "param": "Amp Release","widget": "fader" }
+      ]
+    },
+    {
+      "name": "LAYER B",
+      "controls": [
+        { "param": "B Sample",   "widget": "knob", "overlay": "menu" },
+        { "param": "B Tune",     "widget": "knob", "polarity": "bipolar" },
+        { "param": "B Start",    "widget": "knob" },
+        { "param": "Mod Attack", "widget": "fader" },
+
+        { "param": "B Level",    "widget": "fader" },
+        { "param": "B Fine",     "widget": "knob", "polarity": "bipolar" },
+        { "param": "B End",      "widget": "knob" },
+        { "param": "Mod Decay",  "widget": "fader" },
+
+        { "param": "B Pan",      "widget": "knob", "polarity": "bipolar" },
+        { "param": "B Mode",     "widget": "switch" },
+        { "param": "B Grain Sz", "widget": "knob" },
+        { "param": "Mod Sustain","widget": "fader" },
+
+        { "param": "B Engine",   "widget": "switch" },
+        { "param": "B Reverse",  "widget": "switch" },
+        { "widget": "empty" },
+        { "param": "Mod Release","widget": "fader" }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "controls": [
+        { "param": "Cutoff",     "widget": "knob" },
+        { "param": "Filt Env",   "widget": "knob", "polarity": "bipolar" },
+        { "param": "Mod Attack", "widget": "fader" },
+        { "param": "Amp Attack", "widget": "fader" },
+
+        { "param": "Resonance",  "widget": "knob" },
+        { "param": "Key Track",  "widget": "knob" },
+        { "param": "Mod Decay",  "widget": "fader" },
+        { "param": "Amp Decay",  "widget": "fader" },
+
+        { "param": "Drive",      "widget": "knob" },
+        { "param": "Vel>Filt",   "widget": "knob" },
+        { "param": "Mod Sustain","widget": "fader" },
+        { "param": "Amp Sustain","widget": "fader" },
+
+        { "param": "Filt Mode",  "widget": "switch" },
+        { "widget": "empty" },
+        { "param": "Mod Release","widget": "fader" },
+        { "param": "Amp Release","widget": "fader" }
+      ]
+    },
+    {
+      "name": "MOD",
+      "controls": [
+        { "param": "LFO1 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO1 Rate",  "widget": "knob", "visibleWhen": { "param": "LFO1 Sync", "choice": "Off" } },
+        { "param": "LFO2 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "ModEnv Dest","widget": "knob", "overlay": "menu" },
+
+        { "param": "LFO1 Sync",  "widget": "switch" },
+        { "param": "LFO1 Div",   "widget": "knob", "overlay": "menu", "visibleWhen": { "param": "LFO1 Sync", "choice": "On" } },
+        { "param": "LFO2 Rate",  "widget": "knob" },
+        { "param": "ModEnv Amt", "widget": "knob", "polarity": "bipolar" },
+
+        { "param": "LFO1 Dest",  "widget": "knob", "overlay": "menu" },
+        { "widget": "empty" },
+        { "param": "LFO2 Dest",  "widget": "knob", "overlay": "menu" },
+        { "param": "Vel>Amp",    "widget": "knob" },
+
+        { "param": "LFO1 Amt",   "widget": "knob", "polarity": "bipolar" },
+        { "widget": "empty" },
+        { "param": "LFO2 Amt",   "widget": "knob", "polarity": "bipolar" },
+        { "widget": "empty" }
+      ]
+    }
+  ]
+}

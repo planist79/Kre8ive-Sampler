@@ -1,0 +1,19 @@
+{
+  "name": "Kre8ive Sampler",
+  "manufacturer": "planist79",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "PWCs",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Sampler",
+  "supportsMPE": true,
+  "file32": "VST/kre8ive-sampler-arm32.so",
+  "file64": "VST/kre8ive-sampler-arm64.so",
+  "description": "Kre8ive Sampler: dual-layer creative MPE sampler inspired by Waves CR8 for Akai MPC standalone.",
+  "author": "planist79",
+  "url": "",
+  "license": "MIT"
+}
