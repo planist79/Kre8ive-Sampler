@@ -1,5 +1,7 @@
 # Kre8ive Sampler
 
+**[▶ Launch Interactive Online GUI & Waveform Tester](https://planist79.github.io/Kre8ive-Sampler/)**
+
 A dual-layer creative MPE sampler instrument for Akai MPC standalone hardware (MPC One, One+, Live, Live II, X, Key 37/61, Force, Live III, XL), inspired by **Waves CR8**, built by **planist79** with the Akai MPC Plugin Builder SDK.
 
 ## Features
